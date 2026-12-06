@@ -1,0 +1,26 @@
+{
+  "id": "1-2",
+  "titre": "Embouteillage",
+  "description": "Quatre guerriers arrivent à la queue leu leu. Un seul piège ne suffira pas : programme les deux.",
+  "objectif": "Aucun héros ne doit atteindre le trésor.",
+  "grille": [
+    "############",
+    "#S.........T",
+    "############"
+  ],
+  "unites": [
+    {"id": "piques_a", "type": "piques", "x": 4, "y": 1},
+    {"id": "piques_b", "type": "piques", "x": 7, "y": 1}
+  ],
+  "vagues": [
+    {"tour": 0, "classe": "guerrier"},
+    {"tour": 1, "classe": "guerrier"},
+    {"tour": 2, "classe": "guerrier"},
+    {"tour": 3, "classe": "guerrier"}
+  ],
+  "commandes": ["activer", "attendre", "heros_sur_case", "pret"],
+  "code_initial": {
+    "piques_a": "while True:\n    attendre()\n",
+    "piques_b": "while True:\n    attendre()\n"
+  }
+}

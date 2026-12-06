@@ -1,0 +1,23 @@
+{
+  "id": "1-1",
+  "titre": "Le couloir",
+  "description": "Trois guerriers avancent dans le couloir. Ton piège à piques peut les arrêter, mais il lui faut 2 tours pour se recharger après chaque activation.",
+  "objectif": "Aucun héros ne doit atteindre le trésor.",
+  "grille": [
+    "#########",
+    "#S.....T#",
+    "#########"
+  ],
+  "unites": [
+    {"id": "piques", "type": "piques", "x": 4, "y": 1}
+  ],
+  "vagues": [
+    {"tour": 0, "classe": "guerrier"},
+    {"tour": 3, "classe": "guerrier"},
+    {"tour": 6, "classe": "guerrier"}
+  ],
+  "commandes": ["activer", "attendre", "heros_sur_case", "pret"],
+  "code_initial": {
+    "piques": "# Ce code s'exécute en boucle pour ton piège.\n# activer() : déclenche les piques (2 tours de recharge)\n# attendre() : ne fait rien pendant un tour\n# heros_sur_case() : vrai si un héros est sur le piège\n\nwhile True:\n    attendre()\n"
+  }
+}
