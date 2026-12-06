@@ -15,4 +15,6 @@ window/size/viewport_height=900
 
 [rendering]
 
+environment/defaults/default_clear_color=Color(0.086, 0.082, 0.114, 1)
+
 anti_aliasing/quality/msaa_3d=2
