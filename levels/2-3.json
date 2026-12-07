@@ -1,0 +1,65 @@
+{
+  "id": "2-3",
+  "titre": "La ruée",
+  "description": "Six guerriers arrivent sans s'arrêter, un par tour. Tes deux pièges ne se rechargent pas assez vite : ton squelette garde la porte du trésor.",
+  "objectif": "Aucun héros ne doit atteindre le trésor.",
+  "grille": [
+    "###########",
+    "#S.......##",
+    "#........T#",
+    "#.......###",
+    "###########"
+  ],
+  "unites": [
+    {
+      "id": "piques_a",
+      "type": "piques",
+      "x": 4,
+      "y": 2
+    },
+    {
+      "id": "piques_b",
+      "type": "piques",
+      "x": 5,
+      "y": 2
+    },
+    {
+      "id": "squelette",
+      "type": "squelette",
+      "x": 7,
+      "y": 3
+    }
+  ],
+  "vagues": [
+    {
+      "tour": 0,
+      "classe": "guerrier"
+    },
+    {
+      "tour": 1,
+      "classe": "guerrier"
+    },
+    {
+      "tour": 2,
+      "classe": "guerrier"
+    },
+    {
+      "tour": 3,
+      "classe": "guerrier"
+    },
+    {
+      "tour": 4,
+      "classe": "guerrier"
+    },
+    {
+      "tour": 5,
+      "classe": "guerrier"
+    }
+  ],
+  "commandes": [],
+  "code_initial": {
+    "piques_a": "while True:\n    attendre()\n",
+    "piques_b": "while True:\n    attendre()\n",
+    "squelette": "while True:\n    attendre()\n"
+  }
+}

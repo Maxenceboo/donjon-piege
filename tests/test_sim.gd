@@ -2,8 +2,8 @@ extends RefCounted
 ## Tests de la simulation et des niveaux.
 
 const TRAP_SIMPLE := "while True:\n    if heros_sur_case():\n        activer()\n    else:\n        attendre()\n"
-const GOLEM_STATIQUE := "while True:\n    h = proche_heros()\n    if h != None and distance(h) <= 1:\n        attaquer(h)\n    else:\n        attendre()\n"
-const GOLEM_CHASSEUR := """while True:
+const SQUELETTE_STATIQUE := "while True:\n    h = proche_heros()\n    if h != None and distance(h) <= 1:\n        attaquer(h)\n    else:\n        attendre()\n"
+const SQUELETTE_CHASSEUR := """while True:
     h = proche_heros()
     if h == None:
         attendre()
@@ -21,7 +21,13 @@ const GOLEM_CHASSEUR := """while True:
             deplacer("droite")
 """
 
-const GOLEM_PORTE := "for i in range(2):\n    deplacer('bas')\nfor i in range(3):\n    deplacer('droite')\n" + GOLEM_STATIQUE
+const SQUELETTE_PORTE := "for i in range(2):\n    deplacer('bas')\nfor i in range(3):\n    deplacer('droite')\n" + SQUELETTE_STATIQUE
+
+
+const SPAM := "while True:\n    activer()\n"
+const SPAM_DECALE := "attendre()\nwhile True:\n    activer()\n"
+const W := "while True:\n    attendre()\n"
+const ALLER := "def aller(d, n):\n    for i in range(n):\n        deplacer(d)\naller('droite', 6)\naller('haut', 2)\naller('droite', 2)\naller('haut', 2)\n"
 
 
 static func load_level(id: String) -> Dictionary:
@@ -49,15 +55,15 @@ static func tests() -> Array:
 		["1-2 : deux pièges programmés gagnent", func():
 			var sim := play("1-2", {"piques_a": TRAP_SIMPLE, "piques_b": TRAP_SIMPLE})
 			return sim.result == "victoire"],
-		["1-3 : golem immobile perd", func():
-			var sim := play("1-3", {"golem": GOLEM_STATIQUE})
+		["1-3 : squelette immobile perd", func():
+			var sim := play("1-3", {"squelette": SQUELETTE_STATIQUE})
 			return sim.result == "defaite"],
-		["1-3 : golem qui garde le passage gagne", func():
-			var sim := play("1-3", {"golem": GOLEM_PORTE})
+		["1-3 : squelette qui garde le passage gagne", func():
+			var sim := play("1-3", {"squelette": SQUELETTE_PORTE})
 			return sim.result == "victoire"],
 		["déterminisme : même code = mêmes scores", func():
-			var a := play("1-3", {"golem": GOLEM_PORTE})
-			var b := play("1-3", {"golem": GOLEM_PORTE})
+			var a := play("1-3", {"squelette": SQUELETTE_PORTE})
+			var b := play("1-3", {"squelette": SQUELETTE_PORTE})
 			return a.scores() == b.scores() and a.tick == b.tick],
 		["erreur de compilation = défaite signalée", func():
 			var sim := play("1-1", {"piques": "while True\n    activer()"})
@@ -73,4 +79,34 @@ static func tests() -> Array:
 					if e.type == "rate":
 						rates += 1
 			return rates == 3],
+			["2-1 : pièges conditionnels gagnent", func():
+			return play("2-1", {"piques_1": TRAP_SIMPLE, "piques_2": TRAP_SIMPLE, "piques_3": TRAP_SIMPLE}).result == "victoire"],
+		["2-1 : activer en boucle sans décalage perd", func():
+			return play("2-1", {"piques_1": SPAM, "piques_2": SPAM, "piques_3": SPAM}).result == "defaite"],
+		["2-1 : solution courte avec décalage gagne", func():
+			var sim := play("2-1", {"piques_1": SPAM, "piques_2": SPAM_DECALE, "piques_3": SPAM_DECALE})
+			return sim.result == "victoire" and sim.scores().taille == 8],
+		["2-2 : le voleur contourne le piège", func():
+			return play("2-2", {"piques": TRAP_SIMPLE, "squelette": W}).result == "defaite"],
+		["2-2 : squelette qui coupe la route gagne", func():
+			return play("2-2", {"piques": TRAP_SIMPLE, "squelette": "deplacer('haut')\ndeplacer('droite')\ndeplacer('droite')\n" + W}).result == "victoire"],
+		["2-3 : squelette immobile perd", func():
+			return play("2-3", {"piques_a": TRAP_SIMPLE, "piques_b": TRAP_SIMPLE, "squelette": SQUELETTE_STATIQUE}).result == "defaite"],
+		["2-3 : squelette devant la porte gagne", func():
+			return play("2-3", {"piques_a": TRAP_SIMPLE, "piques_b": TRAP_SIMPLE, "squelette": "deplacer('haut')\ndeplacer('droite')\n" + SQUELETTE_STATIQUE}).result == "victoire"],
+		["2-4 : sans déplacement, perdu", func():
+			return play("2-4", {"squelette": SQUELETTE_STATIQUE}).result == "defaite"],
+		["2-4 : fonction aller() gagne", func():
+			return play("2-4", {"squelette": ALLER + SQUELETTE_STATIQUE}).result == "victoire"],
+		["2-5 : sans squelette, perdu", func():
+			return play("2-5", {"piques_haut": TRAP_SIMPLE, "piques_milieu": TRAP_SIMPLE, "piques_bas": TRAP_SIMPLE, "squelette": W}).result == "defaite"],
+		["2-5 : tout coordonné gagne", func():
+			return play("2-5", {"piques_haut": TRAP_SIMPLE, "piques_milieu": TRAP_SIMPLE, "piques_bas": TRAP_SIMPLE, "squelette": SQUELETTE_STATIQUE}).result == "victoire"],
+		["tous les niveaux se chargent", func():
+			for id in ["1-1", "1-2", "1-3", "2-1", "2-2", "2-3", "2-4", "2-5"]:
+				var lv := load_level(id)
+				var sim := DPSimulation.new(lv, lv.code_initial)
+				if not sim.is_valid():
+					return false
+			return true],
 	]

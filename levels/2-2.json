@@ -1,0 +1,50 @@
+{
+  "id": "2-2",
+  "titre": "Le voleur",
+  "description": "Les voleurs (en vert) évitent les pièges quand ils peuvent passer à côté. Ton squelette va devoir leur couper la route.",
+  "objectif": "Aucun héros ne doit atteindre le trésor.",
+  "grille": [
+    "###########",
+    "#S.......T#",
+    "#.........#",
+    "####.######",
+    "###########"
+  ],
+  "unites": [
+    {
+      "id": "piques",
+      "type": "piques",
+      "x": 6,
+      "y": 1
+    },
+    {
+      "id": "squelette",
+      "type": "squelette",
+      "x": 4,
+      "y": 3
+    }
+  ],
+  "vagues": [
+    {
+      "tour": 0,
+      "classe": "voleur"
+    },
+    {
+      "tour": 3,
+      "classe": "voleur"
+    },
+    {
+      "tour": 6,
+      "classe": "voleur"
+    },
+    {
+      "tour": 9,
+      "classe": "voleur"
+    }
+  ],
+  "commandes": [],
+  "code_initial": {
+    "piques": "while True:\n    attendre()\n",
+    "squelette": "while True:\n    attendre()\n"
+  }
+}

@@ -11,15 +11,16 @@ const DIR_ORDER := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1
 const HERO_STATS := {
 	"guerrier": {"pv": 1, "degats": 1},
 	"chevalier": {"pv": 3, "degats": 1},
+	"voleur": {"pv": 1, "degats": 1, "evite_pieges": true},
 }
 const UNIT_STATS := {
 	"piques": {"cout": 10, "recharge": 2, "degats": 1, "traversable": true},
-	"golem": {"cout": 50, "pv": 10, "degats": 2, "traversable": false},
+	"squelette": {"cout": 50, "pv": 10, "degats": 2, "traversable": false},
 }
 ## Commandes de chaque type d'unité. true = action (coûte un tour), false = capteur.
 const UNIT_COMMANDS := {
 	"piques": {"activer": true, "attendre": true, "heros_sur_case": false, "pret": false, "heros_proches": false},
-	"golem": {"attaquer": true, "deplacer": true, "attendre": true, "proche_heros": false, "heros_proches": false, "distance": false, "position": false},
+	"squelette": {"attaquer": true, "deplacer": true, "attendre": true, "proche_heros": false, "heros_proches": false, "distance": false, "position": false},
 }
 
 var level: Dictionary
@@ -168,7 +169,11 @@ func step() -> Array:
 	for h in heroes:
 		if not h.alive:
 			continue
-		var nxt = _next_step(h.pos, true)
+		var nxt = null
+		if HERO_STATS[h.classe].get("evite_pieges", false):
+			nxt = _next_step(h.pos, true, true)
+		if nxt == null:
+			nxt = _next_step(h.pos, true)
 		if nxt == null:
 			# Chemin bloqué par un monstre : le héros avance quand même vers lui et l'attaque.
 			nxt = _next_step(h.pos, false)
@@ -294,7 +299,7 @@ func _blocks(p: Vector2i) -> bool:
 
 
 ## Prochaine case d'un héros sur le plus court chemin vers le trésor (BFS déterministe).
-func _next_step(from: Vector2i, avoid_units: bool = true) -> Variant:
+func _next_step(from: Vector2i, avoid_units: bool = true, avoid_traps: bool = false) -> Variant:
 	var prev := {from: from}
 	var queue: Array = [from]
 	var found := false
@@ -305,7 +310,7 @@ func _next_step(from: Vector2i, avoid_units: bool = true) -> Variant:
 			break
 		for d in DIR_ORDER:
 			var n: Vector2i = p + d
-			if prev.has(n) or not _walkable(n) or (avoid_units and _blocks(n)):
+			if prev.has(n) or not _walkable(n) or (avoid_units and _blocks(n)) or (avoid_traps and _is_trap(n)):
 				continue
 			prev[n] = p
 			queue.append(n)
@@ -315,6 +320,11 @@ func _next_step(from: Vector2i, avoid_units: bool = true) -> Variant:
 	while prev[cur] != from:
 		cur = prev[cur]
 	return cur
+
+
+func _is_trap(p: Vector2i) -> bool:
+	var u = _unit_at(p)
+	return u != null and UNIT_STATS[u.type].traversable
 
 
 func _dist(a: Vector2i, b: Vector2i) -> int:

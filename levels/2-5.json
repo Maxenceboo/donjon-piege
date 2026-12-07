@@ -1,0 +1,72 @@
+{
+  "id": "2-5",
+  "titre": "Le siège",
+  "description": "Guerriers, voleurs et chevaliers attaquent ensemble. Trois pièges barrent la salle et ton squelette peut garder la porte. À toi de tout coordonner.",
+  "objectif": "Aucun héros ne doit atteindre le trésor.",
+  "grille": [
+    "############",
+    "#S........##",
+    "#.........T#",
+    "#........###",
+    "############"
+  ],
+  "unites": [
+    {
+      "id": "piques_haut",
+      "type": "piques",
+      "x": 5,
+      "y": 1
+    },
+    {
+      "id": "piques_milieu",
+      "type": "piques",
+      "x": 5,
+      "y": 2
+    },
+    {
+      "id": "piques_bas",
+      "type": "piques",
+      "x": 5,
+      "y": 3
+    },
+    {
+      "id": "squelette",
+      "type": "squelette",
+      "x": 7,
+      "y": 1
+    }
+  ],
+  "vagues": [
+    {
+      "tour": 0,
+      "classe": "guerrier"
+    },
+    {
+      "tour": 1,
+      "classe": "voleur"
+    },
+    {
+      "tour": 3,
+      "classe": "chevalier"
+    },
+    {
+      "tour": 5,
+      "classe": "voleur"
+    },
+    {
+      "tour": 6,
+      "classe": "guerrier"
+    },
+    {
+      "tour": 8,
+      "classe": "chevalier"
+    }
+  ],
+  "commandes": [],
+  "code_initial": {
+    "piques_haut": "while True:\n    attendre()\n",
+    "piques_milieu": "while True:\n    attendre()\n",
+    "piques_bas": "while True:\n    attendre()\n",
+    "squelette": "while True:\n    attendre()\n"
+  }
+}

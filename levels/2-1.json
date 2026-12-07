@@ -1,0 +1,56 @@
+{
+  "id": "2-1",
+  "titre": "La herse",
+  "description": "Trois chevaliers (3 points de vie) traversent trois pièges. Chaque piège doit frapper chaque chevalier au bon moment. Observe le rythme : le code le plus court n'est pas forcément celui que tu crois.",
+  "objectif": "Aucun héros ne doit atteindre le trésor.",
+  "grille": [
+    "############",
+    "#S........T#",
+    "############"
+  ],
+  "unites": [
+    {
+      "id": "piques_1",
+      "type": "piques",
+      "x": 3,
+      "y": 1
+    },
+    {
+      "id": "piques_2",
+      "type": "piques",
+      "x": 6,
+      "y": 1
+    },
+    {
+      "id": "piques_3",
+      "type": "piques",
+      "x": 8,
+      "y": 1
+    }
+  ],
+  "vagues": [
+    {
+      "tour": 0,
+      "classe": "chevalier"
+    },
+    {
+      "tour": 2,
+      "classe": "chevalier"
+    },
+    {
+      "tour": 4,
+      "classe": "chevalier"
+    }
+  ],
+  "commandes": [
+    "activer",
+    "attendre",
+    "heros_sur_case",
+    "pret"
+  ],
+  "code_initial": {
+    "piques_1": "while True:\n    attendre()\n",
+    "piques_2": "while True:\n    attendre()\n",
+    "piques_3": "while True:\n    attendre()\n"
+  }
+}

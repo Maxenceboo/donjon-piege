@@ -1,0 +1,45 @@
+{
+  "id": "2-4",
+  "titre": "Le grand détour",
+  "description": "Ton squelette dort au fond du donjon. Il doit traverser tout le souterrain pour bloquer la porte du trésor avant les chevaliers. Astuce : une fonction def peut t'éviter de répéter les mêmes lignes.",
+  "objectif": "Aucun héros ne doit atteindre le trésor.",
+  "grille": [
+    "############",
+    "#S........T#",
+    "#########.##",
+    "#######...##",
+    "#######.####",
+    "#.......####",
+    "############"
+  ],
+  "unites": [
+    {
+      "id": "squelette",
+      "type": "squelette",
+      "x": 1,
+      "y": 5
+    }
+  ],
+  "vagues": [
+    {
+      "tour": 6,
+      "classe": "chevalier"
+    },
+    {
+      "tour": 8,
+      "classe": "chevalier"
+    },
+    {
+      "tour": 10,
+      "classe": "chevalier"
+    },
+    {
+      "tour": 12,
+      "classe": "chevalier"
+    }
+  ],
+  "commandes": [],
+  "code_initial": {
+    "squelette": "# Exemple de fonction :\n# def aller(direction, n):\n#     for i in range(n):\n#         deplacer(direction)\n\nwhile True:\n    attendre()\n"
+  }
+}

@@ -4,7 +4,7 @@ Jeu de programmation en 3D isométrique : tu programmes les pièges et les monst
 pour arrêter des vagues d'aventuriers. Chaque niveau se classe sur le code le plus court, le plus
 rapide et le moins cher.
 
-![Niveau 1-3](docs/capture-niveau-1-3.png)
+![Niveau 2-5, Le siège](docs/capture-siege.png)
 
 ## Lancer le jeu
 
@@ -21,7 +21,7 @@ Chaque action (`activer()`, `attaquer(h)`, `deplacer("haut")`, `attendre()`) co�
 | Unité | Actions | Capteurs |
 | --- | --- | --- |
 | Piques | `activer()`, `attendre()` | `heros_sur_case()`, `pret()`, `heros_proches()` |
-| Golem | `attaquer(h)`, `deplacer(dir)`, `attendre()` | `proche_heros()`, `distance(h)`, `position()`, `heros_proches()` |
+| Squelette | `attaquer(h)`, `deplacer(dir)`, `attendre()` | `proche_heros()`, `distance(h)`, `position()`, `heros_proches()` |
 
 ## Organisation
 
@@ -31,7 +31,7 @@ Chaque action (`activer()`, `attaquer(h)`, `deplacer("haut")`, `attendre()`) co�
 | `scripts/sim/` | Simulation déterministe d'une vague (aucun rendu, rejouable sur un serveur) |
 | `scripts/main.gd` | Écran de jeu : éditeur de code + donjon 3D isométrique |
 | `levels/` | Niveaux en JSON (grille, unités, vagues de héros, commandes autorisées) |
-| `assets/models/` | Modèles low-poly `.glb`, **générés** par `tools/blender/generate_models.py` |
+| `assets/kaykit/` | Modèles 3D faits à la main : packs [KayKit](https://github.com/KayKit-Game-Assets) de Kay Lousberg, licence CC0 (aucun contenu généré par IA) |
 | `tests/` | Tests automatiques de l'interpréteur et de la simulation |
 | `.claude/skills/` | Skills gamedev pour les agents IA (awesome-gamedev-agent-skills, Apache-2.0) |
 
@@ -41,9 +41,10 @@ Chaque action (`activer()`, `attaquer(h)`, `deplacer("haut")`, `attendre()`) co�
 # Tests (sans écran)
 godot --headless --path . --script res://tests/run_tests.gd
 
-# Régénérer les modèles 3D (Blender 4+/5+ ou module Python bpy)
-blender --background --python tools/blender/generate_models.py -- assets/models
-
 # Capture d'écran automatique d'un niveau après N tours
 godot --path . --script res://tools/screenshot.gd -- <index_niveau> <tours> <sortie.png>
 ```
+
+## Crédits
+
+Modèles 3D : [KayKit](https://kaylousberg.com) par Kay Lousberg (Dungeon Remastered, Adventurers, Skeletons), licence CC0.

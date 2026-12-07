@@ -1,7 +1,7 @@
 {
   "id": "1-3",
   "titre": "Le gardien",
-  "description": "Des chevaliers en armure (3 points de vie) foncent vers le trésor, caché derrière un passage étroit. Ton golem frappe fort (2 dégâts) mais seulement sur une case voisine, et un héros bloqué l'attaque.",
+  "description": "Des chevaliers en armure (3 points de vie) foncent vers le trésor, caché derrière un passage étroit. Ton squelette frappe fort (2 dégâts) mais seulement sur une case voisine, et un héros bloqué l'attaque.",
   "objectif": "Aucun héros ne doit atteindre le trésor.",
   "grille": [
     "##########",
@@ -12,8 +12,8 @@
   ],
   "unites": [
     {
-      "id": "golem",
-      "type": "golem",
+      "id": "squelette",
+      "type": "squelette",
       "x": 4,
       "y": 1
     }
@@ -34,6 +34,6 @@
   ],
   "commandes": [],
   "code_initial": {
-    "golem": "# proche_heros() : le héros le plus proche (ou None)\n# distance(h) : nombre de cases jusqu'au héros h\n# attaquer(h) : frappe h s'il est sur une case voisine\n# deplacer(\"haut\" | \"bas\" | \"gauche\" | \"droite\")\n\nwhile True:\n    attendre()\n"
+    "squelette": "# proche_heros() : le héros le plus proche (ou None)\n# distance(h) : nombre de cases jusqu'au héros h\n# attaquer(h) : frappe h s'il est sur une case voisine\n# deplacer(\"haut\" | \"bas\" | \"gauche\" | \"droite\")\n\nwhile True:\n    attendre()\n"
   }
 }
