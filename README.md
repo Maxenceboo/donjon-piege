@@ -31,7 +31,7 @@ Chaque action (`activer()`, `attaquer(h)`, `deplacer("haut")`, `attendre()`) co�
 | `scripts/sim/` | Simulation déterministe d'une vague (aucun rendu, rejouable sur un serveur) |
 | `scripts/main.gd` | Écran de jeu : éditeur de code + donjon 3D isométrique |
 | `levels/` | Niveaux en JSON (grille, unités, vagues de héros, commandes autorisées) |
-| `assets/kaykit/` | Modèles 3D faits à la main : packs [KayKit](https://github.com/KayKit-Game-Assets) de Kay Lousberg, licence CC0 (aucun contenu généré par IA) |
+| `assets/quaternius/` | Modèles 3D faits à la main : packs [Quaternius](https://quaternius.com), licence CC0 (aucun contenu généré par IA) |
 | `tests/` | Tests automatiques de l'interpréteur et de la simulation |
 | `.claude/skills/` | Skills gamedev pour les agents IA (awesome-gamedev-agent-skills, Apache-2.0) |
 
@@ -47,4 +47,4 @@ godot --path . --script res://tools/screenshot.gd -- <index_niveau> <tours> <sor
 
 ## Crédits
 
-Modèles 3D : [KayKit](https://kaylousberg.com) par Kay Lousberg (Dungeon Remastered, Adventurers, Skeletons), licence CC0.
+Modèles 3D : [Quaternius](https://quaternius.com) (Modular Dungeon, Knight Character, Animated Men, Skeleton), licence CC0.

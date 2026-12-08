@@ -374,15 +374,18 @@ func _show_best() -> void:
 
 
 # ---------------------------------------------------------------- monde 3D
-# Modèles 3D : packs KayKit (Kay Lousberg, licence CC0), faits à la main.
+# Modèles 3D : packs de Quaternius (licence CC0), faits à la main, convertis en .glb.
 
-const DUNGEON_DIR := "res://assets/kaykit/dungeon/"
-const PERSO_DIR := "res://assets/kaykit/personnages/"
-const HERO_MODELS := {"guerrier": "Barbarian", "chevalier": "Knight", "voleur": "Rogue_Hooded"}
-const HERO_SCALE := 0.44
-const UNIT_SCALE := {"squelette": 0.52}
-const TILE_SCALE := 0.5  # dalles de 2 x 2 -> 1 case
-const WALL_SCALE := 0.25  # murs de 4 x 4 -> 1 case
+const ASSET_DIR := "res://assets/quaternius/"
+const HERO_MODELS := {"guerrier": "Male_Casual", "chevalier": "KnightCharacter", "voleur": "Male_LongSleeve"}
+const UNIT_MODELS := {"squelette": "Skeleton"}
+const MODEL_SCALE := {"KnightCharacter": 0.2, "Male_Casual": 0.23, "Male_LongSleeve": 0.23, "Skeleton": 0.24}
+const ANIM_KEYS := {
+	"idle": ["idle"],
+	"walk": ["walk", "running", "run"],
+	"attack": ["swordslash", "attack", "punch"],
+	"death": ["death"],
+}
 
 
 func _load_scene(path: String) -> Node3D:
@@ -391,33 +394,46 @@ func _load_scene(path: String) -> Node3D:
 	return _models[path].instantiate()
 
 
-func _dungeon(name: String, scale: float) -> Node3D:
-	var n := _load_scene(DUNGEON_DIR + name + ".glb")
+func _asset(name: String, scale: float) -> Node3D:
+	var n := _load_scene(ASSET_DIR + name + ".glb")
 	n.scale = Vector3.ONE * scale
 	return n
 
 
 ## Un personnage animé : un nœud porteur (déplacé par le jeu) qui contient le modèle.
-func _character(model: String, scale: float) -> Node3D:
+func _character(model: String) -> Node3D:
 	var holder := Node3D.new()
-	var m := _load_scene(PERSO_DIR + model + ".glb")
+	var m := _asset(model, MODEL_SCALE.get(model, 0.19))
 	m.name = "corps"
-	m.scale = Vector3.ONE * scale
 	holder.add_child(m)
-	_play(holder, "Idle")
+	_play(holder, "idle")
 	return holder
 
 
-func _play(holder: Node3D, anim: String, then_idle := false) -> void:
+## Joue l'animation d'un type donné (idle, walk, attack, death) quel que soit son nom dans le pack.
+func _play(holder: Node3D, kind: String, then_idle := false) -> void:
 	var players := holder.find_children("*", "AnimationPlayer", true, false)
 	if players.is_empty():
 		return
 	var ap: AnimationPlayer = players[0]
-	if not ap.has_animation(anim):
+	var anim := _find_anim(ap, kind)
+	if anim == "":
 		return
+	if kind == "idle" or kind == "walk":
+		ap.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
 	ap.play(anim, 0.15)
-	if then_idle and ap.has_animation("Idle"):
-		ap.queue("Idle")
+	if then_idle:
+		var idle := _find_anim(ap, "idle")
+		if idle != "":
+			ap.queue(idle)
+
+
+func _find_anim(ap: AnimationPlayer, kind: String) -> String:
+	for key in ANIM_KEYS.get(kind, []):
+		for a in ap.get_animation_list():
+			if a.to_lower().contains(key):
+				return a
+	return ""
 
 
 func _to_3d(p: Vector2i) -> Vector3:
@@ -430,28 +446,35 @@ func _is_floor(p: Vector2i) -> bool:
 
 ## Pose un pan de mur entre une case de mur et la case de sol voisine.
 func _wall_piece(model: String, wall: Vector2i, floor_cell: Vector2i) -> Node3D:
-	var w := _dungeon(model, WALL_SCALE)
 	var d := Vector2(wall - floor_cell)
-	var mid := (Vector2(wall) + Vector2(floor_cell)) / 2.0 + d * 0.125
-	w.position = Vector3(mid.x, 0, mid.y)
+	var w: Node3D
+	if model == "door":
+		w = _asset("Arch", 0.25)
+	else:
+		w = _asset("Wall_Modular", 0.5)
+		w.position.y = 0.5
+	var mid := (Vector2(wall) + Vector2(floor_cell)) / 2.0 + d * 0.11
+	w.position.x = mid.x
+	w.position.z = mid.y
 	if d.x != 0:
 		w.rotation.y = PI / 2
 	# Murs côté caméra : simple bordure basse pour voir l'intérieur
 	if d.x > 0 or d.y > 0:
-		w.scale.y = WALL_SCALE * 0.12
+		w.scale.y *= 0.15
+		w.position.y = 0.075
 	elif model == "wall":
 		_wall_count += 1
 		if _wall_count % 3 == 1:
-			_add_torch(w.position, -d)
+			_add_torch(Vector3(mid.x, 0, mid.y), -d)
 	world_root.add_child(w)
 	return w
 
 
 ## Torche murale avec une lumière chaude qui vacille légèrement.
 func _add_torch(wall_pos: Vector3, toward_floor: Vector2) -> void:
-	var t := _dungeon("torch_mounted", 0.32)
+	var t := _asset("Torch", 0.4)
 	var off := Vector3(toward_floor.x, 0, toward_floor.y)
-	t.position = wall_pos + off * 0.14 + Vector3(0, 0.55, 0)
+	t.position = wall_pos + off * 0.16 + Vector3(0, 0.55, 0)
 	t.rotation.y = atan2(off.x, off.z)
 	world_root.add_child(t)
 	var light := OmniLight3D.new()
@@ -459,9 +482,9 @@ func _add_torch(wall_pos: Vector3, toward_floor: Vector2) -> void:
 	light.light_energy = 1.3
 	light.omni_range = 3.2
 	light.omni_attenuation = 1.4
-	light.position = t.position + off * 0.25 + Vector3(0, 0.15, 0)
+	light.position = t.position + off * 0.25 + Vector3(0, 0.3, 0)
 	world_root.add_child(light)
-	var flicker := create_tween().set_loops()
+	var flicker := light.create_tween().set_loops()
 	flicker.tween_property(light, "light_energy", 1.1, 0.35 + randf() * 0.2)
 	flicker.tween_property(light, "light_energy", 1.4, 0.3 + randf() * 0.2)
 
@@ -483,14 +506,14 @@ func _build_world() -> void:
 						continue
 					var model := "wall"
 					if q == sim.spawn and not door_done and (p - q).x <= 0 and (p - q).y <= 0:
-						model = "wall_doorway"
+						model = "door"
 						door_done = true
 					_wall_piece(model, p, q)
 			else:
-				var f := _dungeon("floor_tile_small", TILE_SCALE)
-				f.position = _to_3d(p)
+				var f := _asset("Floor_Modular", 0.5)
+				f.position = _to_3d(p) + Vector3(0, -0.06, 0)
 				world_root.add_child(f)
-	var chest := _dungeon("chest_gold", 0.42)
+	var chest := _asset("Chest_Gold", 0.5)
 	chest.position = _to_3d(sim.treasure)
 	chest.rotation.y = PI / 4
 	world_root.add_child(chest)
@@ -504,12 +527,15 @@ func _build_world() -> void:
 		var n: Node3D
 		if u.type == "piques":
 			n = Node3D.new()
-			var spikes := _dungeon("floor_tile_big_spikes", WALL_SCALE)
+			var base := _asset("Trap_empty", 0.5)
+			base.position.y = 0.005
+			n.add_child(base)
+			var spikes := _asset("Trap_spikes", 0.5)
 			spikes.name = "pointes"
-			spikes.position.y = -0.32
+			spikes.position.y = -0.5
 			n.add_child(spikes)
 		else:
-			n = _character("Skeleton_Warrior", UNIT_SCALE[u.type])
+			n = _character(UNIT_MODELS[u.type])
 		n.position = _to_3d(u.pos)
 		world_root.add_child(n)
 		unit_nodes[u.id] = n
@@ -526,7 +552,7 @@ func _animate(events: Array) -> void:
 		match e.type:
 			"arrivee":
 				var h = sim._hero_by_id(e.hero)
-				var n := _character(HERO_MODELS.get(h.classe, "Barbarian"), HERO_SCALE)
+				var n := _character(HERO_MODELS.get(h.classe, "Male_Casual"))
 				n.position = _to_3d(e.pos)
 				n.scale = Vector3.ONE * 0.01
 				world_root.add_child(n)
@@ -537,7 +563,7 @@ func _animate(events: Array) -> void:
 				if n:
 					var dir: Vector2i = e.vers - e.de
 					n.rotation.y = atan2(float(dir.x), float(dir.y))
-					_play(n, "Walking_A")
+					_play(n, "walk")
 					var t := create_tween()
 					t.tween_property(n, "position", _to_3d(e.vers), dur).set_trans(Tween.TRANS_SINE)
 			"activation":
@@ -546,38 +572,37 @@ func _animate(events: Array) -> void:
 				var t := create_tween()
 				t.tween_property(spikes, "position:y", 0.0, dur * 0.25).set_trans(Tween.TRANS_BACK)
 				t.tween_interval(dur * 0.4)
-				t.tween_property(spikes, "position:y", -0.32, dur * 0.35)
+				t.tween_property(spikes, "position:y", -0.5, dur * 0.35)
 			"attaque":
 				var n: Node3D = unit_nodes[e.unite]
 				var target: Node3D = hero_nodes.get(e.hero)
 				if target:
 					var dir := (target.position - n.position).normalized()
 					n.rotation.y = atan2(dir.x, dir.z)
-					_play(n, "1H_Melee_Attack_Chop", true)
+					_play(n, "attack", true)
 			"deplacement_unite":
 				var n: Node3D = unit_nodes[e.unite]
 				var dir: Vector2i = e.vers - e.de
 				n.rotation.y = atan2(float(dir.x), float(dir.y))
-				_play(n, "Walking_A")
+				_play(n, "walk")
 				var t := create_tween()
 				t.tween_property(n, "position", _to_3d(e.vers), dur).set_trans(Tween.TRANS_SINE)
-				t.tween_callback(_play.bind(n, "Idle"))
+				t.tween_callback(_play.bind(n, "idle"))
 			"degats":
 				var n: Node3D = hero_nodes.get(e.hero)
 				if n:
-					_play(n, "Hit_A")
 					_flash(n)
 			"degats_unite":
 				var n: Node3D = unit_nodes[e.unite]
-				_play(n, "Hit_A", true)
+				_flash(n)
 				var h: Node3D = hero_nodes.get(e.hero)
 				if h:
-					_play(h, "1H_Melee_Attack_Chop")
+					_play(h, "attack")
 			"mort":
 				var n: Node3D = hero_nodes.get(e.hero)
 				if n:
 					hero_nodes.erase(e.hero)
-					_play(n, "Death_A")
+					_play(n, "death")
 					var t := create_tween()
 					t.tween_interval(dur * 1.5)
 					t.tween_property(n, "scale", Vector3.ONE * 0.01, dur * 0.5)
@@ -585,7 +610,7 @@ func _animate(events: Array) -> void:
 					_shake(0.08)
 			"destruction":
 				var n: Node3D = unit_nodes[e.unite]
-				_play(n, "Death_A")
+				_play(n, "death")
 				_shake(0.2)
 			"tresor":
 				_shake(0.25)
