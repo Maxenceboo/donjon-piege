@@ -35,6 +35,7 @@ var hero_nodes := {}
 var unit_nodes := {}
 var _models := {}
 var _env: Environment
+var _wall_count := 0
 
 
 func _ready() -> void:
@@ -46,8 +47,58 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- interface
 
+func _make_theme() -> Theme:
+	var th := Theme.new()
+	var accent := Color("f2c14e")
+	var btn := StyleBoxFlat.new()
+	btn.bg_color = Color("2a2836")
+	btn.set_corner_radius_all(6)
+	btn.content_margin_left = 14
+	btn.content_margin_right = 14
+	btn.content_margin_top = 8
+	btn.content_margin_bottom = 8
+	var hover := btn.duplicate()
+	hover.bg_color = Color("383547")
+	var pressed := btn.duplicate()
+	pressed.bg_color = accent.darkened(0.35)
+	for t in ["Button", "OptionButton"]:
+		th.set_stylebox("normal", t, btn)
+		th.set_stylebox("hover", t, hover)
+		th.set_stylebox("pressed", t, pressed)
+		th.set_stylebox("focus", t, StyleBoxEmpty.new())
+		th.set_font_size("font_size", t, 16)
+	var editor_box := StyleBoxFlat.new()
+	editor_box.bg_color = Color("1c1b24")
+	editor_box.set_corner_radius_all(8)
+	editor_box.set_border_width_all(1)
+	editor_box.border_color = Color("2f2d3b")
+	editor_box.content_margin_left = 8
+	editor_box.content_margin_top = 8
+	th.set_stylebox("normal", "CodeEdit", editor_box)
+	th.set_stylebox("focus", "CodeEdit", editor_box)
+	th.set_color("current_line_color", "CodeEdit", Color("26252f"))
+	th.set_color("executing_line_color", "CodeEdit", Color(accent, 0.25))
+	var tab_sel := StyleBoxFlat.new()
+	tab_sel.bg_color = Color("1c1b24")
+	tab_sel.border_color = accent
+	tab_sel.border_width_bottom = 2
+	tab_sel.content_margin_left = 12
+	tab_sel.content_margin_right = 12
+	tab_sel.content_margin_top = 6
+	tab_sel.content_margin_bottom = 6
+	var tab_off := tab_sel.duplicate()
+	tab_off.bg_color = Color("16151d")
+	tab_off.border_width_bottom = 0
+	th.set_stylebox("tab_selected", "TabBar", tab_sel)
+	th.set_stylebox("tab_unselected", "TabBar", tab_off)
+	th.set_stylebox("tab_hovered", "TabBar", tab_off)
+	th.set_color("font_selected_color", "TabBar", accent)
+	return th
+
+
 func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	theme = _make_theme()
 	var bg := ColorRect.new()
 	bg.color = Color("16151d")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -161,9 +212,13 @@ func _setup_environment(vp: SubViewport) -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("6c6a8a")
-	env.ambient_light_energy = 0.45
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_color = Color("454152")
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.1
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.05
+	env.adjustment_contrast = 1.08
 	env.glow_enabled = false
 	env.glow_intensity = 0.4
 	env.glow_hdr_threshold = 1.2
@@ -173,8 +228,8 @@ func _setup_environment(vp: SubViewport) -> void:
 	_env = env
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 35, 0)
-	sun.light_energy = 0.9
-	sun.light_color = Color("ffe6c7")
+	sun.light_energy = 0.35
+	sun.light_color = Color("cdd5ff")
 	sun.shadow_enabled = true
 	vp.add_child(sun)
 	camera = Camera3D.new()
@@ -324,8 +379,8 @@ func _show_best() -> void:
 const DUNGEON_DIR := "res://assets/kaykit/dungeon/"
 const PERSO_DIR := "res://assets/kaykit/personnages/"
 const HERO_MODELS := {"guerrier": "Barbarian", "chevalier": "Knight", "voleur": "Rogue_Hooded"}
-const HERO_SCALE := 0.36
-const UNIT_SCALE := {"squelette": 0.46}
+const HERO_SCALE := 0.44
+const UNIT_SCALE := {"squelette": 0.52}
 const TILE_SCALE := 0.5  # dalles de 2 x 2 -> 1 case
 const WALL_SCALE := 0.25  # murs de 4 x 4 -> 1 case
 
@@ -384,8 +439,31 @@ func _wall_piece(model: String, wall: Vector2i, floor_cell: Vector2i) -> Node3D:
 	# Murs côté caméra : simple bordure basse pour voir l'intérieur
 	if d.x > 0 or d.y > 0:
 		w.scale.y = WALL_SCALE * 0.12
+	elif model == "wall":
+		_wall_count += 1
+		if _wall_count % 3 == 1:
+			_add_torch(w.position, -d)
 	world_root.add_child(w)
 	return w
+
+
+## Torche murale avec une lumière chaude qui vacille légèrement.
+func _add_torch(wall_pos: Vector3, toward_floor: Vector2) -> void:
+	var t := _dungeon("torch_mounted", 0.32)
+	var off := Vector3(toward_floor.x, 0, toward_floor.y)
+	t.position = wall_pos + off * 0.14 + Vector3(0, 0.55, 0)
+	t.rotation.y = atan2(off.x, off.z)
+	world_root.add_child(t)
+	var light := OmniLight3D.new()
+	light.light_color = Color("ff9a4a")
+	light.light_energy = 1.3
+	light.omni_range = 3.2
+	light.omni_attenuation = 1.4
+	light.position = t.position + off * 0.25 + Vector3(0, 0.15, 0)
+	world_root.add_child(light)
+	var flicker := create_tween().set_loops()
+	flicker.tween_property(light, "light_energy", 1.1, 0.35 + randf() * 0.2)
+	flicker.tween_property(light, "light_energy", 1.4, 0.3 + randf() * 0.2)
 
 
 func _build_world() -> void:
@@ -393,6 +471,7 @@ func _build_world() -> void:
 		c.queue_free()
 	hero_nodes.clear()
 	unit_nodes.clear()
+	_wall_count = 0
 	var door_done := false
 	for y in sim.height:
 		for x in sim.width:
@@ -436,7 +515,7 @@ func _build_world() -> void:
 		unit_nodes[u.id] = n
 	# caméra isométrique centrée sur la salle
 	var center := Vector3((sim.width - 1) / 2.0, 0, (sim.height - 1) / 2.0)
-	camera.size = (sim.width + sim.height) * 0.58 + 0.5
+	camera.size = (sim.width + sim.height) * 0.5 + 0.5
 	camera.position = center + Vector3(8, 9, 8)
 	camera.look_at(center, Vector3.UP)
 
