@@ -209,15 +209,16 @@ func _make_highlighter() -> CodeHighlighter:
 
 func _setup_environment(vp: SubViewport) -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("1c2333")
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("454152")
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.1
+	env.ambient_light_color = Color("a9b6d1")
+	env.ambient_light_energy = 0.4
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.95
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.05
+	env.adjustment_saturation = 1.35
 	env.adjustment_contrast = 1.08
 	env.glow_enabled = false
 	env.glow_intensity = 0.4
@@ -228,8 +229,8 @@ func _setup_environment(vp: SubViewport) -> void:
 	_env = env
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 35, 0)
-	sun.light_energy = 0.35
-	sun.light_color = Color("cdd5ff")
+	sun.light_energy = 0.9
+	sun.light_color = Color("fff1d6")
 	sun.shadow_enabled = true
 	vp.add_child(sun)
 	camera = Camera3D.new()
@@ -397,7 +398,44 @@ func _load_scene(path: String) -> Node3D:
 func _asset(name: String, scale: float) -> Node3D:
 	var n := _load_scene(ASSET_DIR + name + ".glb")
 	n.scale = Vector3.ONE * scale
+	_toonify(n)
 	return n
+
+
+## Style « cel-shading » : ombres en aplats et contour noir, façon Zelda.
+var _toon_cache := {}
+const OUTLINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_front;
+uniform float width = 0.022;
+void vertex() { VERTEX += NORMAL * width / max(length(MODEL_MATRIX[0].xyz), 0.001); }
+void fragment() { ALBEDO = vec3(0.08, 0.06, 0.07); }
+"""
+var _outline_mat: ShaderMaterial
+
+func _toonify(root_node: Node) -> void:
+	if _outline_mat == null:
+		var sh := Shader.new()
+		sh.code = OUTLINE_SHADER
+		_outline_mat = ShaderMaterial.new()
+		_outline_mat.shader = sh
+	for mi in root_node.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mi.mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if not (m is StandardMaterial3D):
+				continue
+			if not _toon_cache.has(m):
+				var t: StandardMaterial3D = m.duplicate()
+				t.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+				t.specular_mode = BaseMaterial3D.SPECULAR_TOON
+				t.roughness = 1.0
+				pass
+				t.next_pass = _outline_mat
+				_toon_cache[m] = t
+			mi.set_surface_override_material(i, _toon_cache[m])
 
 
 ## Un personnage animé : un nœud porteur (déplacé par le jeu) qui contient le modèle.
@@ -479,7 +517,7 @@ func _add_torch(wall_pos: Vector3, toward_floor: Vector2) -> void:
 	world_root.add_child(t)
 	var light := OmniLight3D.new()
 	light.light_color = Color("ff9a4a")
-	light.light_energy = 1.3
+	light.light_energy = 0.6
 	light.omni_range = 3.2
 	light.omni_attenuation = 1.4
 	light.position = t.position + off * 0.25 + Vector3(0, 0.3, 0)
