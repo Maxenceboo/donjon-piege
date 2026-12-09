@@ -27,6 +27,28 @@ var scores_label: Label
 var level_select: OptionButton
 var play_button: Button
 var speed_button: Button
+var next_button: Button
+var help_panel: RichTextLabel
+
+const COMMAND_DOCS := {
+	"activer": ["activer()", "déclenche les piques. Blesse le héros sur la case. Ensuite le piège doit se recharger (2 tours)."],
+	"attendre": ["attendre()", "ne fait rien pendant un tour."],
+	"heros_sur_case": ["heros_sur_case()", "vrai si un héros se trouve sur la case du piège."],
+	"pret": ["pret()", "vrai si le piège est rechargé et peut être activé."],
+	"heros_proches": ["heros_proches()", "liste des héros vivants, du plus proche au plus loin. Chaque héros a .classe, .pv, .x, .y et .distance."],
+	"proche_heros": ["proche_heros()", "le héros le plus proche, ou None s'il n'y en a aucun."],
+	"distance": ["distance(heros)", "nombre de cases entre ton unité et ce héros."],
+	"position": ["position()", "ta position, sous forme de liste [x, y]."],
+	"attaquer": ["attaquer(heros)", "frappe un héros sur une case voisine (2 dégâts)."],
+	"deplacer": ["deplacer(\"haut\")", "avance d'une case : \"haut\", \"bas\", \"gauche\" ou \"droite\"."],
+}
+const HEROES_DOC := "[b]Héros[/b] : guerrier (1 PV), chevalier (3 PV), voleur (1 PV, contourne les pièges quand il peut)."
+const SYNTAX_DOC := """[b]Langage[/b] (comme Python) :
+[code]if cond:[/code] / [code]elif[/code] / [code]else:[/code]   ·   [code]while cond:[/code]   ·   [code]for i in range(3):[/code]
+[code]x = 2[/code]   ·   [code]and or not[/code]   ·   [code]== != < > <= >=[/code]   ·   [code]def nom(a):[/code] ... [code]return a[/code]
+Fonctions : [code]len abs min max int str range[/code]. Listes : [code][1, 2][/code], [code]l.append(x)[/code], [code]l[0][/code].
+Chaque action ([code]activer[/code], [code]attaquer[/code], [code]deplacer[/code], [code]attendre[/code]) prend un tour. Ton code tourne en boucle.
+[b]Scores[/b] : taille (nombre d'instructions), vitesse (tours), coût (or des unités)."""
 
 # 3D
 var world_root: Node3D
@@ -128,12 +150,26 @@ func _build_ui() -> void:
 	title_label.add_theme_font_size_override("font_size", 24)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title_label)
+	var help_button := _button("? Aide", func(): help_panel.visible = not help_panel.visible)
+	top.add_child(help_button)
 	left.add_child(top)
 
 	desc_label = Label.new()
 	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_label.add_theme_color_override("font_color", Color("b9b6c8"))
 	left.add_child(desc_label)
+
+	help_panel = RichTextLabel.new()
+	help_panel.bbcode_enabled = true
+	help_panel.custom_minimum_size = Vector2(0, 230)
+	help_panel.add_theme_color_override("default_color", Color("cfcbe0"))
+	var hp_style := StyleBoxFlat.new()
+	hp_style.bg_color = Color("22202d")
+	hp_style.set_corner_radius_all(6)
+	hp_style.set_content_margin_all(10)
+	help_panel.add_theme_stylebox_override("normal", hp_style)
+	help_panel.visible = true
+	left.add_child(help_panel)
 
 	unit_tabs = TabBar.new()
 	unit_tabs.tab_changed.connect(_on_unit_tab)
@@ -165,6 +201,9 @@ func _build_ui() -> void:
 	speed_button = _button("Vitesse x1", _on_speed)
 	buttons.add_child(speed_button)
 	buttons.add_child(_button("↺ Réinitialiser", _reset_sim))
+	next_button = _button("Niveau suivant →", func(): _load_level(level_index + 1))
+	next_button.visible = false
+	buttons.add_child(next_button)
 	left.add_child(buttons)
 
 	scores_label = Label.new()
@@ -255,6 +294,7 @@ func _load_level(index: int) -> void:
 	current_unit = level.unites[0].id
 	unit_tabs.current_tab = 0
 	editor.text = sources[current_unit]
+	_update_help()
 	_reset_sim()
 	_show_best()
 
@@ -262,7 +302,26 @@ func _load_level(index: int) -> void:
 func _on_unit_tab(i: int) -> void:
 	current_unit = level.unites[i].id
 	editor.text = sources[current_unit]
+	_update_help()
 	_highlight_line()
+
+
+func _update_help() -> void:
+	var utype := ""
+	for u in level.unites:
+		if u.id == current_unit:
+			utype = u.type
+	var allowed: Array = level.get("commandes", [])
+	var lines := ["[b]Commandes de « %s »[/b] (%s) :" % [current_unit, utype]]
+	for c in DPSimulation.UNIT_COMMANDS.get(utype, {}):
+		if not allowed.is_empty() and not (c in allowed):
+			continue
+		var d: Array = COMMAND_DOCS.get(c, [c + "()", ""])
+		lines.append("  [color=#8aadf4][code]%s[/code][/color] : %s" % [d[0], d[1]])
+	lines.append("")
+	lines.append(HEROES_DOC)
+	lines.append(SYNTAX_DOC)
+	help_panel.text = "\n".join(lines)
 
 
 func _on_code_changed() -> void:
@@ -278,6 +337,7 @@ func _on_code_changed() -> void:
 func _reset_sim() -> void:
 	playing = false
 	play_button.text = "▶ Lancer"
+	next_button.visible = false
 	sim = DPSimulation.new(level, sources)
 	_build_world()
 	if not sim.is_valid():
@@ -335,6 +395,7 @@ func _do_step() -> void:
 		_status("[color=#a6da95][b]Victoire ![/b] %s[/color]" % sim.reason)
 		scores_label.text = "Taille : %d instructions   ·   Vitesse : %d tours   ·   Coût : %d or" % [s.taille, s.vitesse, s.cout]
 		_record_best(s)
+		next_button.visible = level_index + 1 < LEVELS.size()
 	else:
 		_status("[color=#ed8796][b]Défaite.[/b] %s[/color]" % sim.reason)
 
