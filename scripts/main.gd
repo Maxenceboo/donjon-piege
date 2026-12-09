@@ -212,12 +212,12 @@ func _setup_environment(vp: SubViewport) -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("454152")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color("b4c0dc")
+	env.ambient_light_energy = 0.35
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.1
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.05
+	env.adjustment_saturation = 1.2
 	env.adjustment_contrast = 1.08
 	env.glow_enabled = false
 	env.glow_intensity = 0.4
@@ -228,8 +228,8 @@ func _setup_environment(vp: SubViewport) -> void:
 	_env = env
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 35, 0)
-	sun.light_energy = 0.35
-	sun.light_color = Color("cdd5ff")
+	sun.light_energy = 0.55
+	sun.light_color = Color("fff1d6")
 	sun.shadow_enabled = true
 	vp.add_child(sun)
 	camera = Camera3D.new()
@@ -376,15 +376,15 @@ func _show_best() -> void:
 # ---------------------------------------------------------------- monde 3D
 # Modèles 3D : packs de Quaternius (licence CC0), faits à la main, convertis en .glb.
 
-const ASSET_DIR := "res://assets/quaternius/"
-const HERO_MODELS := {"guerrier": "Male_Casual", "chevalier": "KnightCharacter", "voleur": "Male_LongSleeve"}
-const UNIT_MODELS := {"squelette": "Skeleton"}
-const MODEL_SCALE := {"KnightCharacter": 0.2, "Male_Casual": 0.23, "Male_LongSleeve": 0.23, "Skeleton": 0.24}
+const ASSET_DIR := "res://assets/kenney/"
+const HERO_MODELS := {"guerrier": "character-l", "chevalier": "character-g", "voleur": "character-o"}
+const UNIT_MODELS := {"squelette": "character-k"}
+const MODEL_SCALE := {}
 const ANIM_KEYS := {
 	"idle": ["idle"],
-	"walk": ["walk", "running", "run"],
-	"attack": ["swordslash", "attack", "punch"],
-	"death": ["death"],
+	"walk": ["walk"],
+	"attack": ["attack-melee-right"],
+	"death": ["die"],
 }
 
 
@@ -403,7 +403,7 @@ func _asset(name: String, scale: float) -> Node3D:
 ## Un personnage animé : un nœud porteur (déplacé par le jeu) qui contient le modèle.
 func _character(model: String) -> Node3D:
 	var holder := Node3D.new()
-	var m := _asset(model, MODEL_SCALE.get(model, 0.19))
+	var m := _asset(model, MODEL_SCALE.get(model, 0.38))
 	m.name = "corps"
 	holder.add_child(m)
 	_play(holder, "idle")
@@ -417,6 +417,8 @@ func _play(holder: Node3D, kind: String, then_idle := false) -> void:
 		return
 	var ap: AnimationPlayer = players[0]
 	var anim := _find_anim(ap, kind)
+	if kind == "idle" and anim == "":
+		return
 	if anim == "":
 		return
 	if kind == "idle" or kind == "walk":
@@ -434,6 +436,23 @@ func _find_anim(ap: AnimationPlayer, kind: String) -> String:
 			if a.to_lower().contains(key):
 				return a
 	return ""
+
+
+var _tint_cache := {}
+
+## Teinte les matériaux d'un modèle (multiplie la couleur de base).
+func _tint(root_node: Node, c: Color) -> void:
+	for mi in root_node.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_active_material(i)
+			if not (m is BaseMaterial3D):
+				continue
+			var key := [m, c]
+			if not _tint_cache.has(key):
+				var t: BaseMaterial3D = m.duplicate()
+				t.albedo_color = c
+				_tint_cache[key] = t
+			mi.set_surface_override_material(i, _tint_cache[key])
 
 
 func _to_3d(p: Vector2i) -> Vector3:
@@ -472,14 +491,13 @@ func _wall_piece(model: String, wall: Vector2i, floor_cell: Vector2i) -> Node3D:
 
 ## Torche murale avec une lumière chaude qui vacille légèrement.
 func _add_torch(wall_pos: Vector3, toward_floor: Vector2) -> void:
-	var t := _asset("Torch", 0.4)
-	var off := Vector3(toward_floor.x, 0, toward_floor.y)
-	t.position = wall_pos + off * 0.16 + Vector3(0, 0.55, 0)
-	t.rotation.y = atan2(off.x, off.z)
-	world_root.add_child(t)
+	var t := Node3D.new()
+	var to_center := (Vector3((sim.width - 1) / 2.0, 0, (sim.height - 1) / 2.0) - wall_pos)
+	var off := Vector3(signf(to_center.x) if absf(to_center.x) > absf(to_center.z) else 0.0, 0, signf(to_center.z) if absf(to_center.z) >= absf(to_center.x) else 0.0)
+	t.position = wall_pos + off * 0.4 + Vector3(0, 0.6, 0)
 	var light := OmniLight3D.new()
 	light.light_color = Color("ff9a4a")
-	light.light_energy = 1.3
+	light.light_energy = 0.8
 	light.omni_range = 3.2
 	light.omni_attenuation = 1.4
 	light.position = t.position + off * 0.25 + Vector3(0, 0.3, 0)
@@ -499,21 +517,43 @@ func _build_world() -> void:
 	for y in sim.height:
 		for x in sim.width:
 			var p := Vector2i(x, y)
-			if sim.walls.has(p):
-				for d in DPSimulation.DIR_ORDER:
-					var q: Vector2i = p + d
-					if not _is_floor(q):
-						continue
-					var model := "wall"
-					if q == sim.spawn and not door_done and (p - q).x <= 0 and (p - q).y <= 0:
-						model = "door"
-						door_done = true
-					_wall_piece(model, p, q)
-			else:
-				var f := _asset("Floor_Modular", 0.5)
-				f.position = _to_3d(p) + Vector3(0, -0.06, 0)
+			if not sim.walls.has(p):
+				var f := _asset("floor", 1.0)
+				_tint(f, Color("a08c7a"))
+				f.position = _to_3d(p)
 				world_root.add_child(f)
-	var chest := _asset("Chest_Gold", 0.5)
+				continue
+			var front := true
+			var near := false
+			for d in [Vector2i(1,0), Vector2i(0,1), Vector2i(-1,0), Vector2i(0,-1), Vector2i(1,1), Vector2i(-1,-1), Vector2i(1,-1), Vector2i(-1,1)]:
+				if _is_floor(p + d):
+					near = true
+					if d.x > 0 or d.y > 0:
+						front = false
+			if not near:
+				continue
+			var model := "wall"
+			for d in DPSimulation.DIR_ORDER:
+				if p + d == sim.spawn and not door_done and not front:
+					model = "wall-opening"
+					door_done = true
+					if d.y != 0:
+						pass
+			var w := _asset(model, 1.0)
+			w.position = _to_3d(p)
+			if model == "wall-opening" and _is_floor(p + Vector2i(1, 0)):
+				w.rotation.y = PI / 2
+			_tint(w, Color("c9ae8f"))
+			if front:
+				w.scale.y = 0.15
+			else:
+				w.scale.y = 0.6
+			if not front and model == "wall":
+				_wall_count += 1
+				if _wall_count % 3 == 1:
+					_add_torch(_to_3d(p), Vector2.ZERO)
+			world_root.add_child(w)
+	var chest := _asset("chest", 1.2)
 	chest.position = _to_3d(sim.treasure)
 	chest.rotation.y = PI / 4
 	world_root.add_child(chest)
@@ -527,12 +567,11 @@ func _build_world() -> void:
 		var n: Node3D
 		if u.type == "piques":
 			n = Node3D.new()
-			var base := _asset("Trap_empty", 0.5)
-			base.position.y = 0.005
+			var base := _asset("floor", 1.0)
 			n.add_child(base)
-			var spikes := _asset("Trap_spikes", 0.5)
+			var spikes := _asset("trap", 1.3)
 			spikes.name = "pointes"
-			spikes.position.y = -0.5
+			spikes.position.y = -0.33
 			n.add_child(spikes)
 		else:
 			n = _character(UNIT_MODELS[u.type])
@@ -541,7 +580,7 @@ func _build_world() -> void:
 		unit_nodes[u.id] = n
 	# caméra isométrique centrée sur la salle
 	var center := Vector3((sim.width - 1) / 2.0, 0, (sim.height - 1) / 2.0)
-	camera.size = (sim.width + sim.height) * 0.5 + 0.5
+	camera.size = (sim.width + sim.height) * 0.5 + 1.5
 	camera.position = center + Vector3(8, 9, 8)
 	camera.look_at(center, Vector3.UP)
 
@@ -572,7 +611,7 @@ func _animate(events: Array) -> void:
 				var t := create_tween()
 				t.tween_property(spikes, "position:y", 0.0, dur * 0.25).set_trans(Tween.TRANS_BACK)
 				t.tween_interval(dur * 0.4)
-				t.tween_property(spikes, "position:y", -0.5, dur * 0.35)
+				t.tween_property(spikes, "position:y", -0.33, dur * 0.35)
 			"attaque":
 				var n: Node3D = unit_nodes[e.unite]
 				var target: Node3D = hero_nodes.get(e.hero)
